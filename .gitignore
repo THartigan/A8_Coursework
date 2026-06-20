@@ -45,3 +45,4 @@ pending_gmails.txt
 Upload_*.log
 texput.log
 *.code-workspace
+.plot_deps
