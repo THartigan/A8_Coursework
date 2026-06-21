@@ -8,6 +8,7 @@ import jax
 
 
 def _env_bool(name: str, default: bool) -> bool:
+    """Read the configured bool environment value."""
     value = os.environ.get(name)
     if value is None:
         return default
@@ -15,6 +16,7 @@ def _env_bool(name: str, default: bool) -> bool:
 
 
 def _env_int_or_none(name: str, default: int | None) -> int | None:
+    """Read the configured int or none environment value."""
     value = os.environ.get(name)
     if value is None:
         return default
@@ -24,6 +26,7 @@ def _env_int_or_none(name: str, default: int | None) -> int | None:
 
 
 def _env_float_or_none(name: str, default: float | None) -> float | None:
+    """Read the configured float or none environment value."""
     value = os.environ.get(name)
     if value is None:
         return default

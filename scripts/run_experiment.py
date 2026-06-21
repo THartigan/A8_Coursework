@@ -15,11 +15,12 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MANIFEST_PATH = Path(__file__).resolve().with_name("experiments.json")
+MANIFEST_PATH = Path(__file__).resolve().parents[1] / "configs" / "experiments.json"
 DEFAULT_LOG_DIR = Path(os.environ.get("EXPERIMENT_LOG_DIR", "/home/thomas/experiment_launches"))
 
 
 def _run_git(args: list[str]) -> str | None:
+    """Run a read-only Git query and return its stripped output."""
     result = subprocess.run(
         ["git", *args],
         cwd=REPO_ROOT,
@@ -34,11 +35,13 @@ def _run_git(args: list[str]) -> str | None:
 
 
 def load_manifest(path: Path = MANIFEST_PATH) -> dict[str, dict[str, Any]]:
+    """Load experiment profiles from the JSON manifest."""
     with path.open(encoding="utf-8") as f:
         return json.load(f)
 
 
 def profile_env(profile: dict[str, Any], experiment_name: str) -> dict[str, str]:
+    """Resolve environment variables for an experiment profile."""
     env = {str(k): str(v) for k, v in profile.get("env", {}).items()}
     env["EXPERIMENT_NAME"] = experiment_name
     env.setdefault("SEED", "33")
@@ -48,6 +51,7 @@ def profile_env(profile: dict[str, Any], experiment_name: str) -> dict[str, str]
 
 
 def build_command(profile: dict[str, Any], experiment_name: str, python: str) -> list[str]:
+    """Construct the training command for an experiment profile."""
     env = profile_env(profile, experiment_name)
     return [
         python,
@@ -62,11 +66,13 @@ def build_command(profile: dict[str, Any], experiment_name: str, python: str) ->
 
 
 def shell_preview(env: dict[str, str], command: list[str]) -> str:
+    """Render a command and environment as shell-safe text."""
     exports = " ".join(f"{key}={shlex.quote(value)}" for key, value in sorted(env.items()))
     return f"{exports} {shlex.join(command)}"
 
 
 def default_experiment_name(profile_name: str) -> str:
+    """Create a timestamped default experiment name."""
     timestamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     return f"{profile_name}-{timestamp}"
 
@@ -79,6 +85,7 @@ def write_launch_log(
     env: dict[str, str],
     command: list[str],
 ) -> Path:
+    """Write reproducibility metadata for an experiment launch."""
     timestamp = dt.datetime.now(dt.timezone.utc).isoformat()
     profile_log_dir = log_dir / experiment_name
     profile_log_dir.mkdir(parents=True, exist_ok=True)
@@ -110,6 +117,7 @@ def write_launch_log(
 
 
 def cmd_list(args: argparse.Namespace) -> int:
+    """Print the experiment profiles available in the selected manifest."""
     manifest = load_manifest(args.manifest)
     for name, profile in manifest.items():
         print(f"{name:28} {profile.get('data_policy', ''):18} {profile.get('source_ref', '')}")
@@ -117,6 +125,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 
 def cmd_show(args: argparse.Namespace) -> int:
+    """Print the resolved configuration for one experiment profile."""
     manifest = load_manifest(args.manifest)
     if args.profile not in manifest:
         print(f"Unknown profile: {args.profile}", file=sys.stderr)
@@ -140,6 +149,7 @@ def cmd_show(args: argparse.Namespace) -> int:
 
 
 def cmd_run(args: argparse.Namespace) -> int:
+    """Record launch provenance and run one experiment profile."""
     manifest = load_manifest(args.manifest)
     if args.profile not in manifest:
         print(f"Unknown profile: {args.profile}", file=sys.stderr)
@@ -170,6 +180,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Construct and return the parser."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=MANIFEST_PATH)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -194,6 +205,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    """Run the command-line entry point."""
     parser = build_parser()
     args = parser.parse_args()
     return args.func(args)

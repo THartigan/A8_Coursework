@@ -16,17 +16,20 @@ ANSWER_RE = re.compile(r"<answer>.*?({})".format(NUMBER_PATTERN.pattern), re.DOT
 
 class AnswerParsingTest(unittest.TestCase):
     def test_gsm8k_answer_extraction(self):
+        """Verify that gsm8k answer extraction."""
         self.assertEqual(extract_dataset_answer("work #### 42"), "42")
         self.assertEqual(extract_dataset_answer("work #### 42\nextra"), "42")
         self.assertEqual(extract_dataset_answer("work #### 42."), "42")
 
     def test_legacy_gsm8k_answer_extraction(self):
+        """Verify that legacy gsm8k answer extraction."""
         self.assertEqual(
             extract_dataset_answer("work #### 42\nextra", legacy_gsm8k=True),
             "42\nextra",
         )
 
     def test_metamath_numeric_answer_extraction(self):
+        """Verify that metamath numeric answer extraction."""
         cases = {
             "The answer is: 1,200.": "1,200",
             "The answer is: \\boxed{36}": "36",
@@ -39,10 +42,12 @@ class AnswerParsingTest(unittest.TestCase):
                 self.assertEqual(extract_dataset_answer(text), expected)
 
     def test_symbolic_metamath_answers_are_filtered(self):
+        """Verify that symbolic metamath answers are filtered."""
         self.assertIsNone(extract_dataset_answer("The answer is: x+1"))
         self.assertIsNone(extract_dataset_answer("The answer is: \\sqrt{2}"))
 
     def test_number_normalisation(self):
+        """Verify that number normalisation."""
         cases = {
             "1200": Decimal("1200"),
             "1,200": Decimal("1200"),
@@ -57,6 +62,7 @@ class AnswerParsingTest(unittest.TestCase):
                 self.assertEqual(normalise_number(text), expected)
 
     def test_numeric_ratio(self):
+        """Verify that numeric ratio."""
         self.assertEqual(numeric_ratio("90", "100"), Decimal("0.9"))
         self.assertEqual(numeric_ratio("110", "100"), Decimal("1.1"))
         self.assertEqual(numeric_ratio("1,200", "1200"), Decimal("1"))
@@ -65,6 +71,7 @@ class AnswerParsingTest(unittest.TestCase):
         self.assertIsNone(numeric_ratio("x", "1"))
 
     def test_answer_tag_number_extraction(self):
+        """Verify that answer tag number extraction."""
         response = "<reasoning>ok</reasoning><answer>$1,200.50</answer>"
         match = ANSWER_RE.search(response)
         self.assertIsNotNone(match)

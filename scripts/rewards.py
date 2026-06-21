@@ -97,11 +97,13 @@ def _reward_step(kwargs):
 
 
 def _format_reward_scale(kwargs):
+    """Return the current format-reward multiplier."""
     step = _reward_step(kwargs)
     return format_reward_scale_at_step(step)
 
 
 def format_reward_scale_at_step(step: int | float | None):
+    """Return the scheduled format-reward multiplier at a training step."""
     if step is None:
         step = _LATEST_TRAIN_STEP
     if step < FORMAT_REWARD_FULL_STEPS:
@@ -114,6 +116,7 @@ def format_reward_scale_at_step(step: int | float | None):
 
 
 def _estimated_tokens(text):
+    """Estimate token count from words and characters."""
     stripped = str(text).strip()
     if not stripped:
         return 0
@@ -121,6 +124,7 @@ def _estimated_tokens(text):
 
 
 def _record_eval_check_answer(scores, kwargs):
+    """Accumulate answer scores produced during evaluation."""
     global _LATEST_EVAL_CHECK_ANSWER_VALUES
     if str(kwargs.get("mode", "")).lower().endswith("eval") and scores:
         trajectory_ids = kwargs.get("trajectory_ids") or []
@@ -435,6 +439,7 @@ REWARD_PROFILES = {
 
 
 def reward_fns_for_profile(profile: str):
+    """Return the ordered reward functions for a named profile."""
     key = str(profile).strip().lower()
     if key not in REWARD_PROFILES:
         raise ValueError(

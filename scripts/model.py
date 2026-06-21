@@ -43,6 +43,7 @@ def download_weights():
 
 
 def model_config_for(model_id: str):
+    """Return the Gemma configuration matching a model variant."""
     if "gemma-3-270m" in model_id:
         return gemma_lib.ModelConfig.gemma3_270m()
     if "gemma-3-1b" in model_id:
@@ -51,6 +52,7 @@ def model_config_for(model_id: str):
 
 
 def build_mesh():
+    """Construct the JAX device mesh used for model sharding."""
     return jax.make_mesh(*MESH, axis_types=(jax.sharding.AxisType.Auto,) * len(MESH[0]))
 
 
@@ -85,6 +87,7 @@ def get_lora_model(base_model, mesh):
 
 
 def load_tokenizer(eos_tokens: list[int]):
+    """Load the Gemma tokenizer and its end-of-sequence tokens."""
     tokenizer = tokenizer_lib.Tokenizer(tokenizer_path=GEMMA_TOKENIZER_PATH)
     if tokenizer.eos_id() not in eos_tokens:
         eos_tokens.append(tokenizer.eos_id())

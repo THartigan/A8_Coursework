@@ -29,10 +29,12 @@ DEFAULT_PROFILES = [
 
 
 def utc_timestamp() -> str:
+    """Return the current UTC time as a filesystem-safe timestamp."""
     return dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def write_json(path: Path, payload: dict[str, Any]):
+    """Write a JSON payload, creating its parent directory as needed."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
@@ -40,6 +42,7 @@ def write_json(path: Path, payload: dict[str, Any]):
 
 
 def run_and_log(command: list[str], log_path: Path, dry_run: bool = False) -> int:
+    """Run a command while streaming and recording its combined output."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
     printable = " ".join(command)
     print(f"\n$ {printable}")
@@ -67,10 +70,12 @@ def run_and_log(command: list[str], log_path: Path, dry_run: bool = False) -> in
 
 
 def experiment_name(profile: str, suffix: str) -> str:
+    """Combine a profile name and suite suffix into an experiment name."""
     return f"{profile}{suffix}"
 
 
 def build_train_command(args: argparse.Namespace, profile: str, name: str) -> list[str]:
+    """Construct and return the train command."""
     command = [
         args.python,
         "scripts/run_experiment.py",
@@ -87,6 +92,7 @@ def build_train_command(args: argparse.Namespace, profile: str, name: str) -> li
 
 
 def build_eval_command(args: argparse.Namespace, name: str, target: str, seed: str) -> list[str]:
+    """Construct and return the eval command."""
     command = [
         args.python,
         "scripts/evaluate.py",
@@ -116,6 +122,7 @@ def build_eval_command(args: argparse.Namespace, name: str, target: str, seed: s
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Construct and return the parser."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=MANIFEST_PATH)
     parser.add_argument("--profiles", nargs="+", default=DEFAULT_PROFILES,
@@ -148,6 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    """Run the command-line entry point."""
     parser = build_parser()
     args = parser.parse_args()
     manifest = load_manifest(args.manifest)

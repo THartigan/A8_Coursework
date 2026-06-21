@@ -50,6 +50,7 @@ EVAL_RESULTS_DIR = "/home/thomas/eval_results"
 
 
 def generate(question, sampler, eos_tokens, temperature=0.7, top_k=50, top_p=0.95, seed=None):
+    """Generate a model completion for a tokenized prompt."""
     if isinstance(question, str):
         batch = [TEMPLATE.format(system_prompt=SYSTEM_PROMPT, question=question)]
     else:
@@ -66,6 +67,7 @@ def generate(question, sampler, eos_tokens, temperature=0.7, top_k=50, top_p=0.9
 
 def evaluate(dataset, sampler, eos_tokens, temperature=0.7, top_k=50, top_p=0.95,
              num_passes=1, seed: int = SEED):
+    """Evaluate the model over the selected test dataset."""
     per_question = []
 
     for batch in tqdm(dataset):
@@ -116,6 +118,7 @@ def evaluate(dataset, sampler, eos_tokens, temperature=0.7, top_k=50, top_p=0.95
 
 
 def restore_lora(lora_model, ckpt_root: str, step: int | None) -> int:
+    """Restore LoRA parameters from a selected actor checkpoint."""
     mgr = CheckpointManager(root_directory=ckpt_root)
     restored_step, _ = mgr.maybe_restore(
         model=lora_model,
@@ -132,6 +135,7 @@ def restore_lora(lora_model, ckpt_root: str, step: int | None) -> int:
 
 
 def checkpoint_root(ckpt_dir: str | None, experiment_name: str | None) -> str:
+    """Resolve the actor checkpoint directory for an evaluation run."""
     if ckpt_dir:
         return ckpt_dir
     if not experiment_name:
@@ -144,6 +148,7 @@ def checkpoint_root(ckpt_dir: str | None, experiment_name: str | None) -> str:
 
 
 def save_eval_result(args, ckpt_root: str, restored_step: int | None, result):
+    """Persist evaluation results and provenance as JSON."""
     os.makedirs(EVAL_RESULTS_DIR, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     experiment = args.experiment_name or "custom_ckpt"
@@ -183,6 +188,7 @@ def save_eval_result(args, ckpt_root: str, restored_step: int | None, result):
 
 
 def _metric_with_ci(result: dict, metric: str) -> str:
+    """Format a metric estimate with its confidence interval."""
     value = result[metric]
     interval = result["confidence_intervals"][metric]
     if interval["lower"] is None or interval["upper"] is None:
@@ -191,6 +197,7 @@ def _metric_with_ci(result: dict, metric: str) -> str:
 
 
 def main():
+    """Run the command-line entry point."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="greedy", choices=list(GENERATION_CONFIGS))
     ap.add_argument("--source", default=EVAL_DATA_SOURCE, choices=["tfds", "kaggle", "metamath"],

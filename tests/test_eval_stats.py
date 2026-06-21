@@ -5,6 +5,7 @@ from eval_stats import bootstrap_ci, bootstrap_confidence_intervals, summarize_p
 
 class EvalStatsTest(unittest.TestCase):
     def test_summarize_per_question(self):
+        """Verify that summarize per question."""
         rows = [
             {"correct": 1, "partial_correct": 1, "format_correct": 1},
             {"correct": 0, "partial_correct": 1, "format_correct": 1},
@@ -21,6 +22,7 @@ class EvalStatsTest(unittest.TestCase):
         self.assertEqual(summary["format_accuracy"], 75.0)
 
     def test_bootstrap_ci_is_deterministic(self):
+        """Verify that bootstrap ci is deterministic."""
         values = [1, 0, 1, 1, 0]
         first = bootstrap_ci(values, num_samples=100, confidence=0.9, seed=123)
         second = bootstrap_ci(values, num_samples=100, confidence=0.9, seed=123)
@@ -33,11 +35,13 @@ class EvalStatsTest(unittest.TestCase):
         self.assertLessEqual(first["lower"], first["upper"])
 
     def test_bootstrap_can_be_disabled(self):
+        """Verify that bootstrap can be disabled."""
         interval = bootstrap_ci([1, 0, 1], num_samples=0)
         self.assertIsNone(interval["lower"])
         self.assertIsNone(interval["upper"])
 
     def test_bootstrap_confidence_intervals(self):
+        """Verify that bootstrap confidence intervals."""
         rows = [
             {"correct": 1, "partial_correct": 1, "format_correct": 1},
             {"correct": 0, "partial_correct": 1, "format_correct": 0},

@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 PLOT_DEPS = REPO_ROOT / ".plot_deps"
 if PLOT_DEPS.is_dir():
     sys.path.insert(0, str(PLOT_DEPS))
@@ -102,6 +102,7 @@ FORMAT_REWARD_FINAL_SCALE = 0.25
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line options for event input and figure output."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input-dir",
@@ -131,6 +132,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def experiment_for_run(run_name: str, experiments: dict[str, dict]) -> str:
+    """Map a TensorBoard run name to its experiment configuration."""
     matches = [
         name
         for name in experiments
@@ -142,6 +144,7 @@ def experiment_for_run(run_name: str, experiments: dict[str, dict]) -> str:
 
 
 def display_name(run_name: str) -> str:
+    """Return a publication-friendly label for a run."""
     if run_name in DISPLAY_NAMES:
         return DISPLAY_NAMES[run_name]
     cleaned = re.sub(r"-rerun-\d+", "", run_name)
@@ -150,6 +153,7 @@ def display_name(run_name: str) -> str:
 
 
 def max_possible_reward(profile: str, step: int) -> float:
+    """Return the maximum attainable reward at a given step."""
     if profile == "baseline":
         return 10.0
     if profile == "improvement-1":
@@ -166,6 +170,7 @@ def max_possible_reward(profile: str, step: int) -> float:
 
 
 def format_reward_scale(profile: str, step: int) -> float:
+    """Return the scheduled format-reward multiplier for a training step."""
     if profile != "improvement-2":
         return 1.0
     decay = min(
@@ -176,6 +181,7 @@ def format_reward_scale(profile: str, step: int) -> float:
 
 
 def component_configuration(profile: str):
+    """Return active reward components and bounds for an experiment."""
     if profile == "baseline":
         return {
             "exact_format": ("rewards/train/match_format_exactly_unscaled", 0.0, 3.0),
@@ -213,6 +219,7 @@ def component_configuration(profile: str):
 
 
 def normalized_component_attainment(run: dict) -> tuple[list[int], list[float], list[float]]:
+    """Range-normalise reward components and average their attainment."""
     profile = run["reward_profile"]
     configuration = component_configuration(profile)
     events_by_component = {}
@@ -250,6 +257,7 @@ def normalized_component_attainment(run: dict) -> tuple[list[int], list[float], 
 
 
 def scalar_events(accumulator: EventAccumulator, tags: tuple[str, ...]):
+    """Load scalar events from a TensorBoard run directory."""
     available = set(accumulator.Tags().get("scalars", []))
     for tag in tags:
         if tag in available:
@@ -260,6 +268,7 @@ def scalar_events(accumulator: EventAccumulator, tags: tuple[str, ...]):
 
 
 def timing_context(accumulator: EventAccumulator) -> tuple[float, list[tuple[float, float]]]:
+    """Derive wall-clock timing metadata for a TensorBoard run."""
     anchor_tags = (
         "rewards/train/mean",
         "actor/train/kl",
@@ -293,6 +302,7 @@ def timing_context(accumulator: EventAccumulator) -> tuple[float, list[tuple[flo
 
 
 def active_hours(wall_time: float, start_time: float, pauses: list[tuple[float, float]]) -> float:
+    """Convert wall times into cumulative active training hours."""
     paused_seconds = sum(duration for end_time, duration in pauses if end_time <= wall_time)
     return (wall_time - start_time - paused_seconds) / 3600.0
 
@@ -328,6 +338,7 @@ def plot_metric(
     split: str,
     train_smoothing_window: int,
 ) -> Path:
+    """Create and save the metric plot."""
     fig, ax = plt.subplots(figsize=(10.5, 6.2))
     plotted = 0
     for run in runs:
@@ -416,6 +427,7 @@ def plot_combined_reward_and_kl(
     axis: str,
     smoothing_window: int,
 ) -> Path:
+    """Create and save the combined reward and kl plot."""
     comparison_runs = [
         run for run in runs if run["name"] != "iterations-5h-rerun-2"
     ]
@@ -530,6 +542,7 @@ def plot_combined_reward_and_kl(
 def plot_baseline_reward_and_kl(
     runs: list[dict], output_dir: Path, smoothing_window: int
 ) -> Path:
+    """Create and save the baseline reward and kl plot."""
     baseline = next((run for run in runs if run["name"] == "baseline-5h"), None)
     if baseline is None:
         raise ValueError("The baseline-5h run is required for the combined figure")
@@ -601,6 +614,7 @@ def plot_baseline_reward_and_kl(
 def plot_kl_vs_accuracy_diagnostic(
     runs: list[dict], output_dir: Path, smoothing_window: int
 ) -> Path:
+    """Create and save the kl vs accuracy diagnostic plot."""
     comparison_runs = [
         run for run in runs if run["name"] != "iterations-5h-rerun-2"
     ]
@@ -707,6 +721,7 @@ def plot_kl_vs_accuracy_diagnostic(
 def plot_publication_pair(
     runs: list[dict], output_dir: Path, smoothing_window: int
 ) -> Path:
+    """Create and save the publication pair plot."""
     comparison_runs = [
         run for run in runs if run["name"] != "iterations-5h-rerun-2"
     ]
@@ -987,12 +1002,13 @@ def plot_publication_pair(
 
 
 def main() -> None:
+    """Run the command-line entry point."""
     args = parse_args()
     if args.train_smoothing_window < 1:
         raise ValueError("--train-smoothing-window must be at least 1")
     if args.baseline_smoothing_window < 1:
         raise ValueError("--baseline-smoothing-window must be at least 1")
-    experiments_path = REPO_ROOT / "scripts/experiments.json"
+    experiments_path = REPO_ROOT / "configs/experiments.json"
     experiments = json.loads(experiments_path.read_text())
     run_dirs = sorted(path for path in args.input_dir.iterdir() if path.is_dir())
     if not run_dirs:

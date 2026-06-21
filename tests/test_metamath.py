@@ -12,6 +12,7 @@ import data
 
 
 def test_metamath_max_query_chars_filter():
+    """Verify that metamath max query chars filter."""
     rows = [
         {"query": "short", "response": "work #### 1"},
         {"query": "x" * 11, "response": "work #### 2"},
@@ -27,6 +28,7 @@ def test_metamath_max_query_chars_filter():
 
 
 def test_metamath_max_query_chars_is_opt_in():
+    """Verify that metamath max query chars is opt in."""
     rows = [
         {"query": "x" * 11, "response": "work #### 2"},
     ]
@@ -39,6 +41,7 @@ def test_metamath_max_query_chars_is_opt_in():
 
 
 def test_metamath_max_query_tokens_filter():
+    """Verify that metamath max query tokens filter."""
     rows = [
         {"query": "one two three", "response": "work #### 1"},
         {"query": "one two three four", "response": "work #### 2"},
@@ -55,6 +58,7 @@ def test_metamath_max_query_tokens_filter():
 
 
 def test_metamath_loading():
+    """Verify that metamath loading."""
     print("Testing MetaMathQA loading and formatting...")
     
     # 1. Load a tiny slice of MetaMathQA (10 examples)

@@ -81,15 +81,18 @@ class WallTimeLimitedIterable:
     """Stop yielding training batches once the wall-time budget is exhausted."""
 
     def __init__(self, dataset, max_hours: float | None):
+        """Initialise the instance with its configured state."""
         self.dataset = dataset
         self.max_hours = max_hours
         self.deadline = None if max_hours is None else time.monotonic() + max_hours * 3600
         self._reported = False
 
     def __len__(self):
+        """Return the number of items exposed by the iterable."""
         return len(self.dataset)
 
     def __iter__(self):
+        """Yield items according to the iterable policy."""
         for item in self.dataset:
             if self.deadline is not None and time.monotonic() >= self.deadline:
                 if not self._reported:
@@ -103,12 +106,14 @@ class EvalMetricsCheckpointHook:
     """Log eval-only metrics and optionally save the best check_answer checkpoint."""
 
     def __init__(self, save_best: bool = True):
+        """Initialise the instance with its configured state."""
         self.save_best = save_best
         self.best = None
         self.best_step = None
         self._loaded_existing_best = False
 
     def on_train_start(self, train_ctx):
+        """Load existing best-checkpoint state when training starts."""
         if not self.save_best or train_ctx.config.checkpoint_root_directory is None:
             return
         actor_dir = train_ctx.config.checkpoint_root_directory
@@ -116,26 +121,33 @@ class EvalMetricsCheckpointHook:
         self._load_existing_best(best_dir)
 
     def on_train_end(self, train_ctx):
+        """Complete the hook interface without end-of-training work."""
         pass
 
     def on_train_step_start(self, train_ctx):
+        """Complete the hook interface without train-step setup work."""
         pass
 
     def on_train_step_end(self, train_ctx, train_step, train_loss):
+        """Complete the hook interface without train-step teardown work."""
         pass
 
     def on_eval_step_start(self, train_ctx):
+        """Complete the hook interface without evaluation setup work."""
         pass
 
     def _replace_dir(self, tmp_dir: str, dst_dir: str):
+        """Atomically replace a destination with a prepared directory."""
         if os.path.exists(dst_dir):
             shutil.rmtree(dst_dir)
         os.rename(tmp_dir, dst_dir)
 
     def _best_metadata_path(self, best_dir: str) -> str:
+        """Return the metadata path for a best checkpoint."""
         return f"{best_dir}.json"
 
     def _load_existing_best(self, best_dir: str):
+        """Restore the best evaluation score from metadata or logs."""
         if self._loaded_existing_best:
             return
         self._loaded_existing_best = True
@@ -174,6 +186,7 @@ class EvalMetricsCheckpointHook:
             )
 
     def _recover_existing_best_from_logs(self, best_dir: str) -> tuple[float, int] | None:
+        """Recover best-checkpoint state from prior suite logs."""
         experiment_name = os.path.basename(os.path.dirname(best_dir))
         candidates = []
         for root in ("/home/thomas/experiment_suites", "/home/shared/experiment_suites"):
@@ -203,6 +216,7 @@ class EvalMetricsCheckpointHook:
         return best
 
     def _write_best_metadata(self, best_dir: str, score: float, step: int, saved: bool):
+        """Persist metadata for the best evaluation checkpoint."""
         payload = {
             "check_answer": score,
             "step": step,
@@ -217,6 +231,7 @@ class EvalMetricsCheckpointHook:
         os.replace(tmp_path, metadata_path)
 
     def _save_best_checkpoint(self, train_ctx, best_dir: str, step: int):
+        """Save and atomically publish a best-evaluation checkpoint."""
         tmp_dir = f"{best_dir}.tmp"
         if os.path.exists(tmp_dir):
             shutil.rmtree(tmp_dir)
@@ -243,6 +258,7 @@ class EvalMetricsCheckpointHook:
         return saved
 
     def on_eval_step_end(self, train_ctx, eval_loss):
+        """Log evaluation metrics and save a newly best checkpoint."""
         step = train_ctx.train_steps
         max_reward = max_possible_reward(REWARD_PROFILE, step)
         if wandb.run is not None:
@@ -280,6 +296,7 @@ class EvalMetricsCheckpointHook:
 
 
 def experiment_path(root: str, experiment_name: str | None) -> str:
+    """Resolve and validate an experiment-specific artifact path."""
     if not experiment_name:
         return root
     if experiment_name in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", experiment_name):
@@ -290,6 +307,7 @@ def experiment_path(root: str, experiment_name: str | None) -> str:
 
 
 def login_services():
+    """Load credentials and authenticate optional external services."""
     load_dotenv()
     nest_asyncio.apply()  # tunix uses async; jupyter-style nesting helps in tmux too
     if os.environ.get("WANDB_API_KEY"):
@@ -299,6 +317,7 @@ def login_services():
 
 
 def set_global_seed(seed: int):
+    """Seed Python and NumPy for reproducible training."""
     os.environ.setdefault("PYTHONHASHSEED", str(seed))
     random.seed(seed)
     np.random.seed(seed)
@@ -322,6 +341,7 @@ def maybe_init_wandb(run_id: str | None, experiment_name: str | None):
 
 
 def build_optimizer():
+    """Construct the scheduled AdamW optimizer and gradient clipping."""
     schedule = optax.schedules.warmup_cosine_decay_schedule(
         init_value=0.0,
         peak_value=LEARNING_RATE,
@@ -336,6 +356,7 @@ def build_optimizer():
 
 
 def build_cluster_config(mesh, optimizer, eos_tokens, ckpt_dir: str, tensorboard_dir: str):
+    """Construct Tunix rollout, training, logging, and checkpoint settings."""
     return rl_cluster_lib.ClusterConfig(
         role_to_mesh={
             rl_cluster_lib.Role.ACTOR: mesh,
@@ -374,6 +395,7 @@ def build_cluster_config(mesh, optimizer, eos_tokens, ckpt_dir: str, tensorboard
 
 
 def main():
+    """Run the command-line entry point."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default=DATA_SOURCE, choices=SOURCE_CHOICES)
     ap.add_argument("--experiment-name", default=EXPERIMENT_NAME,

@@ -1,0 +1,17 @@
+name: tpu-docs
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - make
+  - pip:
+      - sphinx>=8.0
+      - furo>=2024.8.6
+      - sphinx-copybutton>=0.5.2
+      - sphinx-design>=0.6.1
+      - sphinx-autoapi>=3.6.0
+      - matplotlib>=3.10
+      - numpy>=2.3
+      - tensorboard==2.20.0
+      - setuptools<81

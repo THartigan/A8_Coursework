@@ -10,10 +10,12 @@ METRIC_KEYS = {
 
 
 def percent(count: int, total: int) -> float:
+    """Convert a count and total to a percentage."""
     return count / total * 100 if total else 0.0
 
 
 def summarize_per_question(per_question: list[dict]) -> dict:
+    """Aggregate correctness metrics from per-question evaluation records."""
     total = len(per_question)
     correct = sum(int(row["correct"]) for row in per_question)
     partial = sum(int(row["partial_correct"]) for row in per_question)
@@ -35,6 +37,7 @@ def bootstrap_ci(
     confidence: float = 0.95,
     seed: int = 0,
 ) -> dict:
+    """Estimate a percentile bootstrap confidence interval for binary outcomes."""
     if not values:
         return {
             "confidence": confidence,
@@ -82,6 +85,7 @@ def bootstrap_confidence_intervals(
     confidence: float = 0.95,
     seed: int = 0,
 ) -> dict:
+    """Compute bootstrap intervals for every reported evaluation metric."""
     intervals = {}
     for metric_name, row_key in METRIC_KEYS.items():
         values = [int(row[row_key]) for row in per_question]

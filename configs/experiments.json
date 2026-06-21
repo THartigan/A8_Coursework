@@ -1,6 +1,6 @@
 {
   "baseline": {
-    "description": "Baseline run reproduction. Keeps original baseline settings as used with the Kaggle source, including split, eval cadence, rewards, and hyperparameters; only the stop condition changes from fixed step count to 5-hour wall time.",
+    "description": "Compute-matched reproduction of the provided baseline: 5 TPU-hours, seed 33, repeated GSM8K training data, K=2 rollouts, learning rate 3e-6, beta 0.08, temperature 0.9, top-p 1.0, and the original four-reward profile. It retains the baseline's 374-prompt evaluation every 64 steps while adding correct final/best checkpoint evaluation and fixed-budget stopping.",
     "source_ref": "Baseline",
     "data_policy": "repeat_gsm8k",
     "env": {
@@ -30,7 +30,7 @@
     }
   },
   "improvement-1": {
-    "description": "Lower learning rate, larger GRPO group, stronger KL, lower rollout randomness, and 500-step checkpoint cadence.",
+    "description": "First anti-collapse intervention: reduce learning rate from 3e-6 to 1e-6, strengthen reference anchoring by raising beta from 0.08 to 0.15, extend the cosine schedule/warm-up from 3364/336 to 8000/800 steps, reduce temperature from 0.9 to 0.7 and top-p from 1.0 to 0.95, and increase group size from K=2 to K=8. It also strengthens correctness rewards, broadens numeric parsing, adds short/long-output penalties, and reallocates compute from frequent evaluation to policy updates.",
     "source_ref": "Improvement-1",
     "data_policy": "repeat_gsm8k",
     "env": {
@@ -59,7 +59,7 @@
     }
   },
   "improvement-2": {
-    "description": "Improvement 1 plus larger group size, softer KL, reward parsing/shaping changes, full train split except the final 50-batch eval holdout, and less frequent eval.",
+    "description": "Second anti-collapse intervention, retaining Improvement 1's K=8, learning rate, sampling, schedule, and evaluation cadence while reducing beta from 0.15 to 0.10. Format rewards decay from full strength to 25% between steps 1000 and 1500 so optimisation shifts toward correctness, and short-output penalties use estimated token counts with thresholds at 100 and 150 tokens.",
     "source_ref": "improvement-2",
     "data_policy": "repeat_gsm8k",
     "env": {
@@ -88,7 +88,7 @@
     }
   },
   "improvement-3": {
-    "description": "Improvement 2 on Kaggle GSM8K, with beta and learning rate matched to the MetaMath runs.",
+    "description": "Stable GSM8K configuration: retain Improvement 2's rewards, K=8, temperature 0.7, and top-p 0.95, restore beta from 0.10 to 0.15, and halve the learning rate from 1e-6 to 5e-7. This targets the late-training accuracy decline and KL drift observed in Improvement 2.",
     "source_ref": "improvement-3",
     "data_policy": "repeat_gsm8k",
     "env": {
@@ -117,7 +117,7 @@
     }
   },
   "iterations": {
-    "description": "Improvement 3 with two GRPO/PPO-style optimization iterations per rollout batch.",
+    "description": "Auxiliary ablation not included in the report's main experiment table: use the stable Improvement 3 configuration but perform two GRPO/PPO-style optimisation iterations per rollout batch instead of one, allowing the clipped old-policy ratio to become active on the second pass.",
     "source_ref": "iterations",
     "data_policy": "repeat_gsm8k",
     "env": {
@@ -147,7 +147,7 @@
     }
   },
   "metamath-gsm8k-level": {
-    "description": "GSM8K train data combined with MetaMathQA rows that use GSM8K-style #### numeric answers.",
+    "description": "Report variant MM-GSM8K: retain all stable Improvement 3 optimisation, reward, and sampling settings, but augment GSM8K with similar-level MetaMathQA examples carrying GSM8K-style parseable numeric answers. This tests whether targeted additional data reduces overfitting caused by repeatedly cycling finite GSM8K data.",
     "source_ref": "origin/data-augmentation",
     "data_policy": "expanded_dataset",
     "env": {
@@ -176,7 +176,7 @@
     }
   },
   "metamath-gsm8k-math-level": {
-    "description": "GSM8K train data combined with all MetaMathQA rows whose final answer can be reduced to a simple numeric target.",
+    "description": "Report variant MM-GSM8K+M: extend MM-GSM8K with broader Math-level MetaMathQA examples whose final answers reduce to parseable numeric targets. Retain Improvement 3 settings, filter questions to at most 768 tokens, and increase the rollout KV cache to 3072; this tests whether greater mathematical diversity helps beyond distribution-matched augmentation.",
     "source_ref": "origin/more-metamath-data",
     "data_policy": "expanded_dataset",
     "env": {

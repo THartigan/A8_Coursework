@@ -51,13 +51,16 @@ class CyclingDataset:
     """Repeat a finite dataset until a fixed item budget has been yielded."""
 
     def __init__(self, dataset, length: int):
+        """Initialise the instance with its configured state."""
         self.dataset = dataset
         self.length = length
 
     def __len__(self):
+        """Return the number of items exposed by the iterable."""
         return self.length
 
     def __iter__(self):
+        """Yield items according to the iterable policy."""
         yielded = 0
         while yielded < self.length:
             for item in self.dataset:
@@ -76,10 +79,12 @@ def extract_hash_answer(text: str) -> str | None:
 
 
 def _as_text(value):
+    """Decode byte strings while leaving text values unchanged."""
     return value if isinstance(value, str) else value.decode("utf-8")
 
 
 def _env_bool(name: str, default: bool) -> bool:
+    """Read the configured bool environment value."""
     value = os.environ.get(name)
     if value is None:
         return default
@@ -87,6 +92,7 @@ def _env_bool(name: str, default: bool) -> bool:
 
 
 def _env_int_or_none(name: str) -> int | None:
+    """Read the configured int or none environment value."""
     value = os.environ.get(name)
     if value is None:
         return None
@@ -96,6 +102,7 @@ def _env_int_or_none(name: str) -> int | None:
 
 
 def _load_query_tokenizer():
+    """Load the local tokenizer used for MetaMath length filtering."""
     from transformers import AutoTokenizer
 
     tokenizer_id = os.environ.get("METAMATH_QUERY_TOKENIZER", "google/gemma-3-1b-it")
@@ -110,10 +117,12 @@ def _load_query_tokenizer():
 
 
 def _seed() -> int:
+    """Return the configured dataset random seed."""
     return int(os.environ.get("SEED", "33"))
 
 
 def _download_kaggle_dataset(target_dir: str = "./data/gsm8k") -> str:
+    """Download GSM8K CSV files into the target directory."""
     os.makedirs(target_dir, exist_ok=True)
     src = Path(kagglehub.dataset_download("thedevastator/grade-school-math-8k-q-a"))
     dst = Path(target_dir)
@@ -123,14 +132,17 @@ def _download_kaggle_dataset(target_dir: str = "./data/gsm8k") -> str:
 
 
 def _normalise_source(source: str) -> str:
+    """Resolve legacy dataset source aliases."""
     return "metamath_gsm8k" if source == "metamath" else source
 
 
 def _uses_metamath(source: str) -> bool:
+    """Return whether a source expression includes MetaMath data."""
     return any(_normalise_source(part).startswith("metamath") for part in source.split("+"))
 
 
 def _record(question: str, raw_answer: str, answer: str, source: str) -> dict:
+    """Construct a normalized dataset record."""
     return {
         "question": question,
         "raw_answer": raw_answer,
@@ -141,6 +153,7 @@ def _record(question: str, raw_answer: str, answer: str, source: str) -> dict:
 
 
 def _load_kaggle_records(data_dir: str, split: str) -> list[dict]:
+    """Load normalized GSM8K records from Kaggle."""
     kaggle_dir = _download_kaggle_dataset(data_dir)
     csv_path = os.path.join(kaggle_dir, f"main_{split}.csv")
     data = []
@@ -155,6 +168,7 @@ def _load_kaggle_records(data_dir: str, split: str) -> list[dict]:
 
 
 def _load_metamath_records(level: str) -> list[dict]:
+    """Load and filter normalized records from MetaMathQA."""
     from datasets import load_dataset
 
     if level not in {"gsm8k", "all_numeric"}:
@@ -214,6 +228,7 @@ def _load_metamath_records(level: str) -> list[dict]:
 
 
 def _load_records(data_dir: str, split: str, source: str) -> list[dict]:
+    """Load records for one configured data source."""
     source = _normalise_source(source)
     if "+" in source:
         records = []
@@ -232,6 +247,7 @@ def _load_records(data_dir: str, split: str, source: str) -> list[dict]:
 
 
 def _prepare_records(data: list[dict], split: str) -> grain.MapDataset:
+    """Shuffle and optionally limit normalized dataset records."""
     curriculum_strategy = os.environ.get("CURRICULUM_STRATEGY", "none")
     shuffle_train_data = _env_bool("SHUFFLE_TRAIN_DATA", True)
 

@@ -14,6 +14,7 @@ NUMBER_PATTERN = re.compile(
 
 
 def extract_number(text):
+    """Return the first supported numeric expression found in text."""
     if text is None:
         return None
     match = NUMBER_PATTERN.search(str(text))
@@ -21,6 +22,7 @@ def extract_number(text):
 
 
 def _normalise_latex_fraction(text: str):
+    """Convert a simple LaTeX fraction to a decimal value."""
     match = re.fullmatch(
         r"\\frac\s*\{\s*([+-]?\d[\d,]*)\s*\}\s*\{\s*(\d[\d,]*)\s*\}",
         text,
@@ -37,6 +39,7 @@ def _normalise_latex_fraction(text: str):
 
 
 def normalise_number(text):
+    """Parse the first supported number into a canonical decimal value."""
     number = extract_number(text)
     if number is None:
         return None
@@ -61,6 +64,7 @@ def normalise_number(text):
 
 
 def numeric_ratio(guess, true):
+    """Return the absolute ratio between two parseable numeric values."""
     guess_value = normalise_number(guess)
     true_value = normalise_number(true)
     if guess_value is None or true_value is None or true_value == 0:

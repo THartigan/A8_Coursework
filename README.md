@@ -1,203 +1,173 @@
 # GRPO Fine-Tuning Gemma 3 on GSM8K
 
-This repo trains `google/gemma-3-1b-it` on GSM8K using Tunix GRPO with LoRA
-adapters. The policy is rewarded for producing the expected
-`<reasoning>...</reasoning><answer>...</answer>` format and for returning the
-correct numeric answer.
+Code and experiment artifacts for fine-tuning `google/gemma-3-1b-it` on
+GSM8K with Tunix GRPO and LoRA adapters. The policy is rewarded for numeric
+correctness and for producing
+`<reasoning>...</reasoning><answer>...</answer>` responses.
 
-## Repository Layout
+All reported training runs used one Google Cloud V6e-1 TPU-enabled VM from the
+CT6E machine series.
 
-| Path | Purpose |
+The accompanying report is available at [report/report.pdf](report/report.pdf).
+Full project documentation is built from [docs/source](docs/source).
+
+## Repository structure
+
+| Path | Contents |
 | --- | --- |
-| `scripts/config.py` | Hyperparameters, checkpoint paths, W&B settings, dataset source defaults. |
-| `scripts/train.py` | Main GRPO training entry point. |
-| `scripts/evaluate.py` | Standalone evaluation for trained checkpoints or the base model. |
-| `scripts/chat.py` | Interactive generation from a checkpoint. |
-| `scripts/data.py` | GSM8K loading and prompt formatting. |
-| `scripts/rewards.py` | Reward functions used during GRPO. |
-| `requirements.txt` | Pinned package set used by the shared environment. |
+| `scripts/` | Training, evaluation, chat, and experiment entry points |
+| `configs/experiments.json` | Reproducible experiment profiles |
+| `tests/` | Unit and dataset-integration tests |
+| `tools/` | Offline TensorBoard analysis and publication-figure generation |
+| `docs/` | Sphinx documentation source and build tooling |
+| `results/eval_results_final/` | Final per-run evaluation outputs |
+| `results/plots/tensorboard_final/` | Publication figures and plotting output |
+| `results/tensorboard_final/` | TensorBoard event data used for analysis |
+| `report/report.pdf` | Project report |
 
-Most runtime defaults live in `scripts/config.py`, including `CKPT_DIR`,
-`TENSORBOARD_DIR`, `EXPERIMENT_NAME`, `DEFAULT_EVAL_STEP`, `DATA_SOURCE`, and
-`EVAL_DATA_SOURCE`.
+Runtime defaults are defined in `scripts/config.py`, including checkpoint and
+TensorBoard locations, data sources, generation presets, and reward settings.
 
-## Setup
+## Environments
 
-Use the shared codebase and shared Tunix/JAX environment for normal runs. You do
-not need to clone the repo or run `bootstrap.sh` to train or evaluate.
+Training uses a TPU-specific Python virtual environment; documentation and
+figure generation use a separate Conda environment. This keeps Sphinx and
+offline plotting tools out of the validated TPU/JAX stack.
+
+On the TPU VM, run the bootstrap script. It creates ``~/venvs/tunix``, installs
+the pinned requirements and upstream JAX/Tunix stack, and registers a Jupyter
+kernel:
 
 ```bash
-cd /home/shared/tpu-2026
-source /home/shared/tpu-2026/venvs/tunix/bin/activate
+./bootstrap.sh
+source ~/venvs/tunix/bin/activate
 ```
 
-Only clone the repo into your home directory when you want a private development
-copy for code changes:
+Create the documentation and figure environment on any supported machine:
 
 ```bash
-cd ~
-git clone https://github.com/THartigan/tpu-2026.git
-cd ~/tpu-2026
+conda env create -f environment-docs.yml
+conda activate tpu-docs
 ```
 
-Set credentials before training or downloading data/models. A local `.env` file
-is supported by `scripts/train.py`:
+The training virtual environment is not expected to install on a normal
+workstation. Keep documentation and committed-figure reproduction in
+``tpu-docs``.
 
-```bash
+Set credentials through environment variables or a local `.env` file:
+
+```text
 WANDB_API_KEY=...
 HF_TOKEN=...
 KAGGLE_USERNAME=...
 KAGGLE_KEY=...
 ```
 
-Check that JAX sees the TPU:
+Verify the accelerator before starting a run:
 
 ```bash
 python -c "import jax; print(jax.default_backend(), jax.devices())"
 ```
 
-## Training
+## Reproducing experiments
 
-Every training run must have an experiment name. `train.py` enforces this so
-checkpoints and TensorBoard logs stay separate between runs.
-
-Run training from the `scripts` directory:
+List the recorded profiles:
 
 ```bash
-cd /home/shared/tpu-2026/scripts
-/home/shared/tpu-2026/venvs/tunix/bin/python train.py --source kaggle --experiment-name my-run
+python scripts/run_experiment.py list
 ```
 
-For long runs, use `tmux` so training survives SSH disconnects:
+Preview or launch one profile:
 
 ```bash
-tmux new -s tunix
-cd /home/shared/tpu-2026/scripts
-source /home/shared/tpu-2026/venvs/tunix/bin/activate
-python -u train.py --source kaggle --experiment-name my-run 2>&1 | tee -a train-my-run.log
+python scripts/run_experiment.py show baseline --experiment-name baseline-5h
+python scripts/run_experiment.py run baseline --experiment-name baseline-5h
 ```
 
-Detach with `Ctrl-b d`, reattach with:
+Direct training remains available for custom runs:
 
 ```bash
-tmux attach -t tunix
+python scripts/train.py --source kaggle --experiment-name my-run
 ```
 
-Training checkpoints are configured in `scripts/config.py`. With
-`--experiment-name my-run`, checkpoints are written under:
-
-```text
-/home/shared/ckpts/my-run/
-```
-
-Tunix then creates actor checkpoints under:
-
-```text
-/home/shared/ckpts/my-run/actor/
-```
-
-To resume the same W&B run, pass the run id:
-
-```bash
-cd /home/shared/tpu-2026/scripts
-WANDB_RUN_ID=<run-id> /home/shared/tpu-2026/venvs/tunix/bin/python train.py --source kaggle --experiment-name my-run --wandb-run-id <run-id>
-```
-
-## Monitoring
-
-TensorBoard logs are written to:
-
-```text
-/home/shared/tensorboard/grpo
-```
-
-Named experiments write TensorBoard events under:
-
-```text
-/home/shared/tensorboard/grpo/<experiment-name>
-```
-
-Start TensorBoard on the TPU VM:
-
-```bash
-tensorboard --logdir /home/shared/tensorboard/grpo --port 6006 --host 127.0.0.1
-```
-
-Then forward port `6006` from your local machine if needed and open:
-
-```text
-http://localhost:6006
-```
-
-W&B logging is initialized by `scripts/train.py` before the Tunix trainer is
-constructed. Project/entity defaults are in `scripts/config.py`.
+Named runs write checkpoints below the configured checkpoint root and
+TensorBoard events below the configured TensorBoard root. Use `tmux` for runs
+that must survive an SSH disconnect; `scripts/run_tmux.sh` provides the existing
+launcher.
 
 ## Evaluation
 
-`scripts/evaluate.py` now defaults to:
-
-- dataset source: `EVAL_DATA_SOURCE` from `scripts/config.py`
-- checkpoint step: `DEFAULT_EVAL_STEP` from `scripts/config.py`
-- decoding preset: whatever is passed with `--preset`
-
-Pass `--experiment-name` for every checkpoint evaluation so the script reads
-from the intended checkpoint directory. `evaluate.py` enforces this for
-checkpoint evaluation unless an explicit `--ckpt-dir` is provided.
-
-Evaluate a named trained LoRA checkpoint:
+Evaluate a trained adapter:
 
 ```bash
-cd /home/shared/tpu-2026
-/home/shared/tpu-2026/venvs/tunix/bin/python scripts/evaluate.py --experiment-name my-run --step 3364 --preset greedy --source kaggle
+python scripts/evaluate.py \
+  --experiment-name my-run \
+  --step 3364 \
+  --preset greedy \
+  --source kaggle
 ```
 
-Expected confirmation:
-
-```text
-Restored LoRA params from /home/shared/ckpts/my-run/actor/3364
-```
-
-Evaluate the baseline base model without LoRA:
+Evaluate the unmodified base model:
 
 ```bash
-cd /home/shared/tpu-2026
-/home/shared/tpu-2026/venvs/tunix/bin/python scripts/evaluate.py --baseline --preset greedy --source kaggle
+python scripts/evaluate.py --baseline --preset greedy --source kaggle
 ```
 
-Expected confirmation:
+Passing `--step 0` selects the latest checkpoint. Evaluation reports exact
+numeric accuracy, accuracy within 10%, and response-format accuracy.
 
-```text
-Evaluating base model without LoRA.
-```
-
-Use `--step 0` to restore the latest checkpoint in the checkpoint directory:
+## Interactive use
 
 ```bash
-cd /home/shared/tpu-2026
-/home/shared/tpu-2026/venvs/tunix/bin/python scripts/evaluate.py --experiment-name my-run --step 0 --preset greedy --source kaggle
+python scripts/chat.py \
+  --ckpt-dir /home/shared/ckpts/my-run/actor \
+  --step 3364 \
+  --preset greedy
 ```
 
-The evaluation reports:
+Use `--no-template` to omit the GSM8K prompt wrapper or `--no-restore` to use
+the base model without restoring an adapter.
 
-- exact numeric accuracy
-- partial accuracy within 10%
-- format accuracy for the expected reasoning/answer template
-
-## Interactive Chat
-
-Load a checkpoint and prompt the policy interactively:
+## Tests
 
 ```bash
-cd /home/shared/tpu-2026/scripts
-/home/shared/tpu-2026/venvs/tunix/bin/python chat.py --ckpt-dir /home/shared/ckpts/my-run/actor --step 3364 --preset greedy
+source ~/venvs/tunix/bin/activate
+python -m pytest -q
 ```
 
-Useful flags:
+The MetaMath integration test requires the dependencies in `requirements.txt`
+and network/dataset access. The remaining unit tests run without TPU hardware.
 
-| Flag | Meaning |
-| --- | --- |
-| `--step N` | Load checkpoint step `N`; `0` means latest. |
-| `--ckpt-dir PATH` | Directory containing actor checkpoint step folders. |
-| `--preset greedy|standard|liberal` | Sampling preset from `scripts/config.py`. |
-| `--no-template` | Prompt the model without the GSM8K wrapper. |
-| `--no-restore` | Skip checkpoint restore. |
+## Results and figures
+
+The committed result files are immutable submission artifacts. To regenerate
+the figures from the committed TensorBoard events:
+
+```bash
+conda activate tpu-docs
+python tools/plot_tensorboard_metrics.py
+```
+
+## Documentation
+
+The Sphinx site uses the same Furo-based presentation as the accompanying
+coursework projects and includes setup, architecture, training, evaluation,
+results, testing, and API reference pages.
+
+```bash
+conda activate tpu-docs
+make -C docs html
+```
+
+Open `docs/_build/html/index.html`. To validate external links as well:
+
+```bash
+make -C docs linkcheck
+```
+
+Generated checkpoints, local W&B state, credentials, datasets, and logs are
+excluded through `.gitignore`.
+
+## LLM Usage Declaration
+
+GPT 5.5 Codex was used iteratively in a prompt-check-improve manner to improve plot aesthetics, generate docs, write tests, re-format docstrings, and re-structure the respository.

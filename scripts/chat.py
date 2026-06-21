@@ -44,6 +44,7 @@ DEFAULT_STEP = 3364
 
 
 def restore_lora(lora_model, ckpt_root: str, step: int | None) -> int:
+    """Restore LoRA parameters from a selected actor checkpoint."""
     mgr = CheckpointManager(root_directory=ckpt_root)
     n, _ = mgr.maybe_restore(model=lora_model, step=step, restore_only_lora_params=True)
     if n == 0:
@@ -56,6 +57,7 @@ def restore_lora(lora_model, ckpt_root: str, step: int | None) -> int:
 
 
 def make_sampler(lora, tokenizer, cfg, max_tokens: int):
+    """Construct a sampler for the requested decoding preset."""
     return sampler_lib.Sampler(
         transformer=lora,
         tokenizer=tokenizer,
@@ -73,6 +75,7 @@ def make_sampler(lora, tokenizer, cfg, max_tokens: int):
 
 
 def generate(sampler, eos_tokens, prompt: str, sampling: dict, max_tokens: int) -> str:
+    """Generate a model completion for a tokenized prompt."""
     out = sampler(
         input_strings=[prompt],
         max_generation_steps=max_tokens,
@@ -84,6 +87,7 @@ def generate(sampler, eos_tokens, prompt: str, sampling: dict, max_tokens: int) 
 
 
 def main():
+    """Run the command-line entry point."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt-dir", default=DEFAULT_CKPT_ROOT,
                     help=f"Directory containing per-step subdirs. Default: {DEFAULT_CKPT_ROOT}")
