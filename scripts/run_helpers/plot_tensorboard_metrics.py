@@ -79,17 +79,19 @@ DISPLAY_NAMES = {
     "improvement-2-5h": "Improvement 2",
     "improvement-3-5h-rerun-2": "Improvement 3",
     "iterations-5h-rerun-2": "Iterations",
-    "metamath-gsm8k-level-5h": "MetaMath GSM8K",
-    "metamath-gsm8k-math-level-5h-rerun-3-merged": "MetaMath all numeric",
+    "metamath-gsm8k-level-5h": "Improvement 3 (MM-GSM8K)",
+    "metamath-gsm8k-math-level-5h-rerun-3-merged": (
+        "Improvement 3 (MM-GSM8K+M)"
+    ),
 }
 
 RUN_COLORS = {
-    "baseline-5h": "#1f77b4",
-    "improvement-1-5h": "#ff7f0e",
-    "improvement-2-5h": "#2ca02c",
-    "improvement-3-5h-rerun-2": "#d62728",
-    "metamath-gsm8k-level-5h": "#9467bd",
-    "metamath-gsm8k-math-level-5h-rerun-3-merged": "#8c564b",
+    "baseline-5h": "#2563EB",
+    "improvement-1-5h": "#D97706",
+    "improvement-2-5h": "#0F766E",
+    "improvement-3-5h-rerun-2": "#DC2626",
+    "metamath-gsm8k-level-5h": "#7C3AED",
+    "metamath-gsm8k-math-level-5h-rerun-3-merged": "#475569",
 }
 
 # These values mirror scripts/rewards.py. Keeping this helper independent avoids
@@ -711,17 +713,17 @@ def plot_publication_pair(
     publication_style = {
         "font.family": "serif",
         "font.serif": ["CMU Serif", "Computer Modern Roman", "DejaVu Serif"],
-        "font.size": 8,
-        "axes.labelsize": 8,
-        "xtick.labelsize": 7,
-        "ytick.labelsize": 7,
+        "font.size": 8.5,
+        "axes.labelsize": 8.5,
+        "xtick.labelsize": 7.5,
+        "ytick.labelsize": 7.5,
         "legend.fontsize": 7,
         "pdf.fonttype": 42,
     }
     with plt.rc_context(publication_style):
         fig = plt.figure(figsize=(7.1, 4.75))
         grid = fig.add_gridspec(
-            2, 2, height_ratios=(1.0, 1.0), hspace=0.40, wspace=0.52
+            2, 2, height_ratios=(1.0, 1.0), hspace=0.34, wspace=0.46
         )
         reward_ax = fig.add_subplot(grid[0, 0])
         diagnostic_ax = fig.add_subplot(grid[0, 1])
@@ -754,13 +756,13 @@ def plot_publication_pair(
                 for event in train_kl_events
             ]
             reward_ax.plot(
-                reward_time, reward_values, color=color, linewidth=1.15
+                reward_time, reward_values, color=color, linewidth=1.3
             )
             kl_ax.plot(
                 kl_time,
                 train_kl_values,
                 color=color,
-                linewidth=1.0,
+                linewidth=1.15,
                 linestyle="--",
                 alpha=0.85,
             )
@@ -799,13 +801,13 @@ def plot_publication_pair(
                 accuracy_time,
                 training_accuracy,
                 color=color,
-                linewidth=1.15,
+                linewidth=1.3,
             )
             length_ax.plot(
                 length_time,
                 mean_length,
                 color=color,
-                linewidth=1.15,
+                linewidth=1.3,
                 alpha=0.9,
             )
 
@@ -875,9 +877,17 @@ def plot_publication_pair(
         reward_ax.set_xlim(0, 5)
         reward_ax.set_xlabel("Active training time (h)")
         reward_ax.set_ylabel("Component attainment")
-        kl_ax.set_ylabel("KL")
+        kl_ax.set_ylabel("")
         kl_ax.set_yscale("symlog", linthresh=0.01, base=10)
         kl_ax.set_ylim(bottom=-0.005)
+        kl_ax.text(
+            1.015,
+            1.025,
+            "KL",
+            transform=kl_ax.transAxes,
+            ha="left",
+            va="bottom",
+        )
         reward_ax.text(
             0.02,
             0.97,
@@ -889,11 +899,11 @@ def plot_publication_pair(
             bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 0.6},
         )
         metric_handles = [
-            Line2D([0], [0], color="#333333", linewidth=1.4, label="Attainment"),
+            Line2D([0], [0], color="#1F2937", linewidth=1.4, label="Attainment"),
             Line2D(
                 [0],
                 [0],
-                color="#333333",
+                color="#1F2937",
                 linewidth=1.2,
                 linestyle="--",
                 label="KL",
@@ -901,9 +911,11 @@ def plot_publication_pair(
         ]
         reward_ax.legend(
             handles=metric_handles,
-            loc="lower right",
-            frameon=True,
-            framealpha=0.9,
+            loc="lower center",
+            bbox_to_anchor=(0.43, 1.025),
+            ncol=2,
+            frameon=False,
+            columnspacing=1.0,
             handlelength=2.2,
         )
 
@@ -954,22 +966,22 @@ def plot_publication_pair(
         )
 
         for axis in (reward_ax, diagnostic_ax, behavior_ax, length_ax):
-            axis.grid(True, color="#d7dce2", linewidth=0.45, alpha=0.75)
+            axis.grid(True, color="#CBD5E1", linewidth=0.45, alpha=0.7)
             axis.spines[["top", "right"]].set_visible(False)
         kl_ax.spines["top"].set_visible(False)
         fig.legend(
             handles=run_handles,
             loc="lower center",
-            bbox_to_anchor=(0.5, 0.01),
+            bbox_to_anchor=(0.5, 0.008),
             ncol=3,
             frameon=False,
-            columnspacing=1.2,
+            columnspacing=1.0,
             handlelength=2.4,
         )
-        fig.subplots_adjust(left=0.09, right=0.92, top=0.98, bottom=0.20)
+        fig.subplots_adjust(left=0.085, right=0.935, top=0.92, bottom=0.195)
 
         output_path = output_dir / "publication_training_curves_and_diagnostic.pdf"
-        fig.savefig(output_path, format="pdf", bbox_inches="tight", pad_inches=0.03)
+        fig.savefig(output_path, format="pdf", bbox_inches="tight", pad_inches=0.01)
         plt.close(fig)
     return output_path
 
